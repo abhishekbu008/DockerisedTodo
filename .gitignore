@@ -24,3 +24,5 @@ appsettings.*.Local.json
 # ---- OS ----
 Thumbs.db
 .DS_Store
+
+graphify-out
