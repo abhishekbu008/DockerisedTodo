@@ -1,0 +1,70 @@
+# Default values. Override per environment with -f values-<env>.yaml.
+#
+# Secrets are intentionally NOT created by this chart: the database connection string
+# must come from an existing Kubernetes Secret (External Secrets Operator, Sealed
+# Secrets, or the Key Vault CSI driver sync — see README "Deployment (AKS)").
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: todoservice
+  tag: "" # defaults to .Chart.AppVersion
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+serviceAccount:
+  create: true
+  # For AKS Workload Identity, set e.g.:
+  #   annotations:
+  #     azure.workload.identity/use: "true"
+  annotations: {}
+  # Name of an existing service account; required when create=false.
+  name: ""
+
+# References an existing Secret holding the SQL Server connection string.
+secrets:
+  connectionStringName: todo-db
+  connectionStringKey: connection-string
+
+config:
+  # ASPNETCORE_ENVIRONMENT
+  environment: Production
+  # Run EF Core migrations when the API starts. Keep "false" in production and run
+  # migrations as a separate step (e.g. a pre-install hook Job) instead.
+  migrateOnStartup: "false"
+  keycloak:
+    # Realm URL the API validates tokens against (from inside the cluster).
+    authority: http://keycloak.keycloak.svc.cluster.local:8080/realms/todo
+    audience: todo-api
+    # Additional accepted issuers beyond the authority (e.g. the public URL when
+    # tokens are issued via a different hostname than the API uses internally).
+    extraIssuers: []
+    requireHttpsMetadata: "true"
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  # - host: todo.example.com
+  #   paths:
+  #     - path: /
+  #       pathType: Prefix
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

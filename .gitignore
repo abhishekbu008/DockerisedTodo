@@ -1,0 +1,26 @@
+# ---- .NET build artifacts ----
+bin/
+obj/
+TestResults/
+*.coverage
+coverage.*
+
+# ---- IDE / editor ----
+.vs/
+.idea/
+*.user
+*.suo
+
+# ---- Environment files & secrets (NEVER commit) ----
+.env
+.env.*
+# Explicitly allow the documented placeholder file:
+!.env.example
+*.pfx
+*.snk
+secrets*.json
+appsettings.*.Local.json
+
+# ---- OS ----
+Thumbs.db
+.DS_Store

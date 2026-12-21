@@ -1,0 +1,57 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.Domain", "src\TodoService.Domain\TodoService.Domain.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A11}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.Application", "src\TodoService.Application\TodoService.Application.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A12}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.Infrastructure", "src\TodoService.Infrastructure\TodoService.Infrastructure.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A13}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.Api", "src\TodoService.Api\TodoService.Api.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A14}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.UnitTests", "tests\TodoService.UnitTests\TodoService.UnitTests.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A15}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.IntegrationTests", "tests\TodoService.IntegrationTests\TodoService.IntegrationTests.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A16}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TodoService.ArchitectureTests", "tests\TodoService.ArchitectureTests\TodoService.ArchitectureTests.csproj", "{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A17}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A11}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A12}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A12}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A12}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A12}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A13}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A15}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A15}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A15}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A15}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A16}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A16}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A16}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A16}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A17}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A17}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A17}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2A9C1E-5B4D-4E8A-9C1D-2A5B7E8F0A17}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

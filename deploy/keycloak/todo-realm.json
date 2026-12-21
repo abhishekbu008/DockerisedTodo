@@ -1,0 +1,78 @@
+{
+  "realm": "todo",
+  "displayName": "Todo Service",
+  "enabled": true,
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 3600,
+  "clients": [
+    {
+      "clientId": "todo-api",
+      "name": "TodoService API",
+      "description": "Resource server client for the Todo API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "user",
+        "description": "Can read and write todos",
+        "composite": false
+      },
+      {
+        "name": "admin",
+        "description": "Can administer todos (e.g. delete)",
+        "composite": false
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "todo-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "todo-user@example.local",
+      "firstName": "Todo",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "todo-user-password"
+        }
+      ],
+      "realmRoles": [
+        "user"
+      ]
+    },
+    {
+      "username": "todo-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "todo-admin@example.local",
+      "firstName": "Todo",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "todo-admin-password"
+        }
+      ],
+      "realmRoles": [
+        "user",
+        "admin"
+      ],
+      "clientRoles": {
+        "todo-api": [
+          "todo-manager"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+# Local development stack: API + SQL Server + Keycloak.
+# Copy .env.example to .env and fill in secrets before `docker compose up`.
+name: todoservice
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: todoservice-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env (see .env.example)}
+      MSSQL_PID: "Developer"
+    ports:
+      - "${MSSQL_HOST_PORT:-1433}:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost,1433 -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  keycloak:
+    image: keycloak/keycloak:26.8.4
+    container_name: todoservice-keycloak
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env (see .env.example)}
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_HOST_PORT:-8080}:8080"
+    volumes:
+      - ./deploy/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # Pure-bash HTTP check (the Keycloak image ships no curl): GET /realms/todo and
+      # look for a 200 response. Succeeds once realm import finished and HTTP is up.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/todo HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'HTTP/1.1 200' <&3 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${DOCKER_IMAGE_NAME:-todoservice}:${DOCKER_IMAGE_TAG:-0.1.0}
+    container_name: todoservice-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      # Container-network connection string (overrides whatever .env says).
+      ConnectionStrings__DefaultConnection: Server=sqlserver,1433;Database=${MSSQL_DATABASE:-TodoDb};User Id=${MSSQL_USER:-sa};Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;
+      # Dual issuers: tokens are observed via the container network AND via the host-published URL.
+      Keycloak__Authority: http://keycloak:8080/realms/todo
+      Keycloak__Issuers__0: http://keycloak:8080/realms/todo
+      Keycloak__Issuers__1: http://localhost:${KEYCLOAK_HOST_PORT:-8080}/realms/todo
+      Keycloak__Audience: todo-api
+      Keycloak__RequireHttpsMetadata: "false"
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "${API_HOST_PORT:-5080}:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+volumes:
+  sqlserver-data:

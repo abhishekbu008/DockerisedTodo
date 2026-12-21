@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application layer: use cases (vertical slices), interfaces, validation.
+       Depends only on Domain + FluentValidation + DI abstractions. -->
+  <PropertyGroup>
+    <RootNamespace>TodoService.Application</RootNamespace>
+    <Description>Use cases, commands/queries, application interfaces and validation.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TodoService.Domain\TodoService.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

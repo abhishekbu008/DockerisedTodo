@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain layer: entities, business rules, domain exceptions.
+       Must NOT reference any other project or infrastructure package. -->
+  <PropertyGroup>
+    <RootNamespace>TodoService.Domain</RootNamespace>
+    <Description>Core domain model and business rules. No external dependencies.</Description>
+  </PropertyGroup>
+
+</Project>

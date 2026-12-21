@@ -1,0 +1,26 @@
+# Staging — production shape at smaller scale.
+
+replicaCount: 2
+
+config:
+  environment: Staging
+  migrateOnStartup: "true"
+  keycloak:
+    authority: https://keycloak-staging.example.com/realms/todo
+    audience: todo-api
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 192Mi
+  limits:
+    memory: 640Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: todo-staging.example.com
+      paths:
+        - path: /
+          pathType: Prefix

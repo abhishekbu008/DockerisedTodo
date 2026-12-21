@@ -1,0 +1,19 @@
+# Version control & IDE
+**/.git
+**/.vs
+**/bin
+**/obj
+
+# Environment files & secrets — never enter the image
+**/.env
+**/.env.*
+
+# Everything not needed to build/publish the API
+tests/
+deploy/
+tasks/
+docker-compose.yml
+Dockerfile
+.dockerignore
+.gitignore
+*.md
