@@ -1,0 +1,57 @@
+# Prod overlay (e.g. AKS). Database credentials come from an external secret
+# source (Key Vault + CSI driver / External Secrets Operator) — never from Git.
+#
+# Before deploying: point `images` at your registry and set the release tag.
+#
+# Deploy:
+#   kubectl apply -k deploy/kubernetes/overlays/prod
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - ingress.yaml
+
+replicas:
+  - name: todoservice
+    count: 3
+
+# images:
+#   - name: todoservice
+#     newName: myregistry.azurecr.io/todoservice
+#     newTag: 1.0.0
+
+patches:
+  # Workload identity: the webhook injects projected tokens into annotated pods.
+  - target:
+      kind: ServiceAccount
+      name: todoservice
+    patch: |-
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: todoservice
+        annotations:
+          azure.workload.identity/use: "true"
+  - target:
+      kind: Deployment
+      name: todoservice
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: todoservice
+      spec:
+        template:
+          spec:
+            containers:
+              - name: todoservice
+                env:
+                  - name: Keycloak__Authority
+                    value: "https://keycloak.example.com/realms/todo"
+                resources:
+                  requests:
+                    cpu: 250m
+                    memory: 256Mi
+                  limits:
+                    memory: 768Mi

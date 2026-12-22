@@ -1,6 +1,0 @@
-apiVersion: v2
-name: todoservice
-description: TodoService — .NET Clean Architecture microservice template (Minimal API + SQL Server + Keycloak)
-type: application
-version: 0.1.0
-appVersion: "0.1.0"

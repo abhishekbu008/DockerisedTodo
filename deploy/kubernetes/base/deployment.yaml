@@ -1,0 +1,97 @@
+# Base deployment. Environment overlays patch replicas, image, env values,
+# resources and the service-account annotations.
+#
+# Secrets are intentionally NOT part of these manifests: the database connection
+# string must come from an existing Secret `todo-db` (key `connection-string`),
+# supplied via External Secrets Operator, Sealed Secrets or the Key Vault CSI
+# driver (see README "Deployment").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todoservice
+  labels:
+    app.kubernetes.io/name: todoservice
+    app.kubernetes.io/part-of: todoservice
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: todoservice
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: todoservice
+        app.kubernetes.io/part-of: todoservice
+    spec:
+      serviceAccountName: todoservice
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: todoservice
+          image: todoservice:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+            - name: Database__MigrateOnStartup
+              value: "false"
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom:
+                secretKeyRef:
+                  name: todo-db
+                  key: connection-string
+            - name: Keycloak__Authority
+              value: "http://keycloak.keycloak.svc.cluster.local:8080/realms/todo"
+            - name: Keycloak__Audience
+              value: "todo-api"
+            - name: Keycloak__RequireHttpsMetadata
+              value: "true"
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1654
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

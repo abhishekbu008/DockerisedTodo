@@ -64,9 +64,9 @@ services:
       - "${API_HOST_PORT:-5080}:8080"
     depends_on:
       sqlserver:
-        condition: service_healthy
+        condition: service_started
       keycloak:
-        condition: service_healthy
+        condition: service_started
 
 volumes:
   sqlserver-data:

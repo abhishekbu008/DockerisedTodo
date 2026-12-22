@@ -2,7 +2,7 @@
 
 A production-shaped starter template for building microservices with **.NET 10** — copy the repository, rename, and ship.
 
-**Stack:** ASP.NET Core Minimal APIs · EF Core + SQL Server · Keycloak (OIDC/JWT) · Docker Compose · Helm / AKS · xUnit + Testcontainers.
+**Stack:** ASP.NET Core Minimal APIs · EF Core + SQL Server · Keycloak (OIDC/JWT) · Docker Compose · Kubernetes (kustomize) / AKS · xUnit + Testcontainers.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ tests/TodoService.UnitTests/      Domain + application unit tests (no containers
 tests/TodoService.ArchitectureTests/  NetArchTest dependency-rule tests
 tests/TodoService.IntegrationTests/   API tests on Testcontainers (SQL Server + Keycloak)
 deploy/keycloak/todo-realm.json   Realm imported by Docker Compose and integration tests
-deploy/helm/todoservice/          Helm chart (+ dev/staging/prod values)
+deploy/kubernetes/                Kubernetes manifests (base + dev/staging/prod kustomize overlays)
 tasks/                            Implementation plan + task tracker
 Dockerfile                        Multi-stage build, non-root runtime image
 docker-compose.yml                sqlserver + keycloak + api (health-gated startup)
@@ -45,8 +45,8 @@ docker-compose.yml                sqlserver + keycloak + api (health-gated start
 ## Prerequisites
 
 - .NET SDK 10.0
-- Docker Desktop (Linux containers) — for Compose, Testcontainers and Helm verification
-- Optional: `dotnet-ef` tools, Helm 3+, kubectl (deployment workflows)
+- Docker Desktop (Linux containers) — for Compose, Testcontainers and Kubernetes verification
+- Optional: `dotnet-ef` tools, kubectl (deployment workflows — kustomize is built in)
 
 ## Workflow A — local development (`dotnet run`)
 
@@ -133,7 +133,7 @@ Everything is environment-driven (full list in `.env.example`; in Development th
 | Variable | Purpose | Notes |
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | SQL Server connection | Workflow A: `Server=localhost,1433;...`. Compose overrides it for the API container with `Server=sqlserver,...` |
-| `Database__MigrateOnStartup` | Apply EF Core migrations at startup | `true` for dev/Compose; keep `false` in production and run migrations as a separate step (e.g. a Helm hook Job) |
+| `Database__MigrateOnStartup` | Apply EF Core migrations at startup | `true` for dev/Compose; keep `false` in production and run migrations as a separate step (e.g. a one-off migration Job) |
 | `Keycloak__Authority` | OIDC authority (metadata/JWKS + primary accepted issuer) | e.g. `http://localhost:8080/realms/todo` |
 | `Keycloak__Issuers` | Additional accepted issuers (indexed: `Keycloak__Issuers__0`, `__1`, ...) | e.g. container-network and host URLs for the same realm |
 | `Keycloak__Audience` | Expected `azp` claim value | `todo-api` |
@@ -172,11 +172,11 @@ Errors are RFC 9457 `application/problem+json`; validation failures return `400`
 Health: `/health/live` (liveness), `/health/ready` (readiness, includes database connectivity), `/health` (aggregate).
 ## Deployment
 
-### Helm chart
+### Kubernetes manifests (kustomize)
 
-`deploy/helm/todoservice` — Deployment (probes on `/health/live` + `/health/ready`, non-root `runAsUser: 1654`, read-only root filesystem, `/tmp` emptyDir), Service, ServiceAccount, optional Ingress, NOTES. Environment overlays: `values-dev.yaml` (Docker Desktop), `values-staging.yaml`, `values-prod.yaml`.
+`deploy/kubernetes` — plain manifests, no templating. `base/` holds the ServiceAccount, Deployment (probes on `/health/live` + `/health/ready`, non-root `runAsUser: 1654`, read-only root filesystem, `/tmp` emptyDir) and ClusterIP Service; the overlays under `overlays/` patch per environment: `dev` (Docker Desktop), `staging`, `prod`.
 
-The chart **never creates secrets** — the SQL connection string must already exist as Secret `todo-db` (key `connection-string`). Supply it with External Secrets Operator, Sealed Secrets, or the Key Vault CSI driver.
+The manifests **never create secrets** — the SQL connection string must already exist as Secret `todo-db` (key `connection-string`). Supply it with External Secrets Operator, Sealed Secrets, or the Key Vault CSI driver.
 
 Local verification on Docker Desktop (verified working):
 
@@ -188,44 +188,44 @@ docker compose up -d sqlserver keycloak
 $cs = (Get-Content .env | Select-String '^ConnectionStrings__DefaultConnection=').ToString().Split('=',2)[1].Trim('"').Replace('localhost','host.docker.internal')
 kubectl create secret generic todo-db --from-literal="connection-string=$cs"
 
-helm install todo deploy/helm/todoservice -f deploy/helm/todoservice/values-dev.yaml
-kubectl rollout status deployment/todo-todoservice
-kubectl port-forward svc/todo-todoservice 15080:80
+kubectl apply -k deploy/kubernetes/overlays/dev
+kubectl rollout status deployment/todoservice
+kubectl port-forward svc/todoservice 15080:80
 curl http://localhost:15080/health/live
 ```
 
 Issuer gotchas (verified empirically):
 
-- Keycloak stamps `iss` from the hostname it *sees* — with default settings behind a mapped port, tokens fetched via `localhost:18080` carry `iss=http://localhost:18080/realms/todo`. List every URL tokens can carry in `config.keycloak.extraIssuers`.
-- `config.keycloak.authority` is where the API fetches OIDC metadata/JWKS **from inside the cluster** — use a pod-reachable URL (`host.docker.internal` on Docker Desktop, in-cluster service DNS in production).
-- Plain-HTTP local Keycloak requires `requireHttpsMetadata: "false"` (already set in `values-dev.yaml`).
+- Keycloak stamps `iss` from the hostname it *sees* — with default settings behind a mapped port, tokens fetched via `localhost:18080` carry `iss=http://localhost:18080/realms/todo`. List every URL tokens can carry as `Keycloak__Issuers__N` env entries in the overlay.
+- `Keycloak__Authority` is where the API fetches OIDC metadata/JWKS **from inside the cluster** — use a pod-reachable URL (`host.docker.internal` on Docker Desktop, in-cluster service DNS in production).
+- Plain-HTTP local Keycloak requires `Keycloak__RequireHttpsMetadata: "false"` (already set in the dev overlay).
 
 ### AKS
 
-`values-prod.yaml` is the production shape: 3 replicas, `environment: Production`, `migrateOnStartup: "false"`, nginx ingress, and `azure.workload.identity/use: "true"` on the service account.
+The prod overlay is the production shape: 3 replicas, `environment: Production`, `migrateOnStartup: "false"`, nginx ingress, and `azure.workload.identity/use: "true"` on the service account.
 
-- **Registry** — push the image and set `image.repository` / `image.tag`. Never ship `:dev`.
-- **Secrets** — sync the connection string from Azure Key Vault into Secret `todo-db` (Key Vault CSI driver or External Secrets Operator). No credentials in values files or Git.
+- **Registry** — push the image and set the overlay's `images:` transformer (`newName`/`newTag`). Never ship `:dev`.
+- **Secrets** — sync the connection string from Azure Key Vault into Secret `todo-db` (Key Vault CSI driver or External Secrets Operator). No credentials in Git.
 - **Workload identity** — enable on the cluster:
 
   ```azurecli
   az aks update --resource-group <rg> --name <aks> --enable-oidc-issuer --enable-workload-identity
   ```
 
-  Then federate the workload's service account (namespace + name) to a managed identity / app registration via a federated identity credential, and grant it least-privilege access to the Key Vault. The chart annotates the service account (`values-prod.yaml`) so the workload-identity webhook injects projected tokens.
-- **Migrations** — keep `migrateOnStartup: "false"`; run `dotnet ef database update` (or an equivalent migration step) as a pre-upgrade hook Job / CI-CD step so replicas never race.
-- **TLS & issuers** — terminate TLS at the ingress; keep `requireHttpsMetadata: "true"` with an HTTPS authority; every hostname tokens are acquired under must appear in `config.keycloak.extraIssuers`.
-- **Scaling** — add an HPA (CPU/memory) on top of `replicaCount`; tune resource requests/limits per environment.
+  Then federate the workload's service account (namespace + name) to a managed identity / app registration via a federated identity credential, and grant it least-privilege access to the Key Vault. The prod overlay annotates the service account so the workload-identity webhook injects projected tokens.
+- **Migrations** — keep `migrateOnStartup: "false"`; run `dotnet ef database update` (or an equivalent migration step) as a CI-CD step or a one-off Job before applying the overlay, so replicas never race.
+- **TLS & issuers** — terminate TLS at the ingress; keep `requireHttpsMetadata: "true"` with an HTTPS authority; every hostname tokens are acquired under must appear in `Keycloak__Issuers__N`.
+- **Scaling** — add an HPA (CPU/memory) on top of the overlay's replica count; tune resource requests/limits per environment.
 
-Install:
+Apply:
 
 ```powershell
-helm install todo deploy/helm/todoservice -f deploy/helm/todoservice/values-prod.yaml
+kubectl apply -k deploy/kubernetes/overlays/prod
 ```
 ## Security notes
 
-- **Non-root everywhere** — the container runs as `app` (uid 1654); the Helm pod sets `runAsNonRoot`, drops all capabilities, and uses a read-only root filesystem (writable `/tmp` via emptyDir).
-- **No secrets in the repo** — `.env`/`.env.*` are git- and docker-ignored; the Helm chart consumes an existing Secret; production credentials come from Key Vault / External Secrets Operator.
+- **Non-root everywhere** — the container runs as `app` (uid 1654); the pod security context sets `runAsNonRoot`, drops all capabilities, and uses a read-only root filesystem (writable `/tmp` via emptyDir).
+- **No secrets in the repo** — `.env`/`.env.*` are git- and docker-ignored; the manifests consume an existing Secret; production credentials come from Key Vault / External Secrets Operator.
 - **Fail-fast configuration** — missing required settings abort startup; there are no silent default passwords.
 - **Token validation** — signature, issuer allowlist, `azp` audience, `typ=Bearer`, and lifetime are all enforced; HTTPS metadata is required outside local development.
 - **Dependency vulnerabilities** — `dotnet list package --vulnerable --include-transitive` is part of the final validation (CVE-2026-128145 mitigated by pinning `Microsoft.Bcl.Cryptography` 10.0.16).

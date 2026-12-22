@@ -1,0 +1,42 @@
+# Staging overlay — production shape at smaller scale.
+#
+# Deploy:
+#   kubectl apply -k deploy/kubernetes/overlays/staging
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - ingress.yaml
+
+replicas:
+  - name: todoservice
+    count: 2
+
+patches:
+  - target:
+      kind: Deployment
+      name: todoservice
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: todoservice
+      spec:
+        template:
+          spec:
+            containers:
+              - name: todoservice
+                env:
+                  - name: ASPNETCORE_ENVIRONMENT
+                    value: "Staging"
+                  - name: Database__MigrateOnStartup
+                    value: "true"
+                  - name: Keycloak__Authority
+                    value: "https://keycloak-staging.example.com/realms/todo"
+                resources:
+                  requests:
+                    cpu: 200m
+                    memory: 192Mi
+                  limits:
+                    memory: 640Mi

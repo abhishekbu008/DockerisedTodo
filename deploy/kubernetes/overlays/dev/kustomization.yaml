@@ -1,0 +1,55 @@
+# Dev overlay — local verification against Docker Desktop Kubernetes.
+#
+# Prereqs:
+#   1. SQL Server reachable from the cluster, e.g. `docker compose up -d sqlserver`,
+#      then create the secret the manifests reference:
+#        kubectl create secret generic todo-db \
+#          --from-literal=connection-string='Server=host.docker.internal,1433;Database=TodoService;User Id=sa;Password=YourStrong(!)Password;TrustServerCertificate=True'
+#   2. Keycloak running (`docker compose up -d keycloak`) — only needed for authenticated calls.
+#   3. Image built locally: `docker build -t todoservice:dev .`
+#
+# Deploy:
+#   kubectl apply -k deploy/kubernetes/overlays/dev
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+replicas:
+  - name: todoservice
+    count: 1
+
+images:
+  - name: todoservice
+    newTag: dev
+
+patches:
+  - target:
+      kind: Deployment
+      name: todoservice
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: todoservice
+      spec:
+        template:
+          spec:
+            containers:
+              - name: todoservice
+                env:
+                  - name: ASPNETCORE_ENVIRONMENT
+                    value: "Development"
+                  - name: Database__MigrateOnStartup
+                    value: "true"
+                  # Tokens may be acquired via localhost or host.docker.internal depending on how
+                  # Keycloak is reached; both must validate. Local Keycloak runs on plain HTTP.
+                  - name: Keycloak__Authority
+                    value: "http://host.docker.internal:8080/realms/todo"
+                  - name: Keycloak__Issuers__0
+                    value: "http://localhost:8080/realms/todo"
+                  - name: Keycloak__Issuers__1
+                    value: "http://host.docker.internal:8080/realms/todo"
+                  - name: Keycloak__RequireHttpsMetadata
+                    value: "false"
